@@ -1,0 +1,44 @@
+
+name: Create MIBU signing key
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  create-key:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Generate signing key
+        env:
+          STORE_PASSWORD: ${{ secrets.MIBU_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.MIBU_KEY_ALIAS }}
+        run: |
+          set -euo pipefail
+          test -n "$STORE_PASSWORD"
+          test -n "$KEY_ALIAS"
+          keytool -genkeypair \
+            -keystore mibu-release.jks \
+            -storetype JKS \
+            -storepass "$STORE_PASSWORD" \
+            -keypass "$STORE_PASSWORD" \
+            -alias "$KEY_ALIAS" \
+            -keyalg RSA \
+            -keysize 2048 \
+            -validity 10000 \
+            -dname "CN=MIBU Flags, OU=Android, O=MIBU, L=Unknown, ST=Unknown, C=DE"
+
+      - name: Upload signing key
+        uses: actions/upload-artifact@v4
+        with:
+          name: MIBU-Flags-Signing-Key
+          path: mibu-release.jks
+          retention-days: 1
